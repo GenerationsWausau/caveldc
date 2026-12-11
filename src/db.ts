@@ -8,7 +8,7 @@ import {
   REPEAT_GAP_DAYS,
   type Challenge,
 } from './challenges'
-import { addDays, todayKey, type Vacation } from './logic'
+import { addDays, moveInOrder, todayKey, type Vacation } from './logic'
 import { DEFAULT_REMINDERS, type Reminder } from './reminders'
 
 export interface Habit {
@@ -163,8 +163,22 @@ const uid = () => crypto.randomUUID()
 export type HabitDraft = Pick<Habit, 'name' | 'area' | 'days' | 'xp'>
 
 export async function addHabit(draft: HabitDraft) {
-  const count = await db.habits.count()
-  await db.habits.add({ ...draft, id: uid(), startDate: todayKey(), order: count })
+  // New habits go to the end of the list, after any you've reordered.
+  const last = (await db.habits.toArray()).reduce((max, h) => Math.max(max, h.order), -1)
+  await db.habits.add({ ...draft, id: uid(), startDate: todayKey(), order: last + 1 })
+}
+
+/** Moves a habit one place up or down in the order shown on Today. */
+export async function moveHabit(id: string, delta: -1 | 1) {
+  await db.transaction('rw', db.habits, async () => {
+    const active = (await db.habits.toArray()).filter((h) => !h.archivedOn).sort((a, b) => a.order - b.order)
+    const ids = moveInOrder(
+      active.map((h) => h.id),
+      id,
+      delta,
+    )
+    await Promise.all(ids.map((hid, order) => db.habits.update(hid, { order })))
+  })
 }
 
 export async function updateHabit(id: string, draft: HabitDraft) {

@@ -312,3 +312,13 @@ export function scoreTrend(
     areaScore(area, habits, doneById, addDays(today, -7 * (weeks - 1 - i)), days, paused),
   )
 }
+
+/** Moves one id up (-1) or down (+1) in a list, leaving the list unchanged at the ends. */
+export function moveInOrder(ids: string[], id: string, delta: -1 | 1): string[] {
+  const from = ids.indexOf(id)
+  const to = from + delta
+  if (from === -1 || to < 0 || to >= ids.length) return ids
+  const next = [...ids]
+  ;[next[from], next[to]] = [next[to], next[from]]
+  return next
+}

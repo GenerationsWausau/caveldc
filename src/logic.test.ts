@@ -10,6 +10,7 @@ import {
   habitStreak,
   isScheduled,
   levelInfo,
+  moveInOrder,
   pausedBy,
   weeklyXp,
   type HabitLike,
@@ -201,5 +202,14 @@ describe('vacation', () => {
     expect(areaScore('fitness', [h], doneById, today, undefined, paused)).toBe(before)
     // Without vacation those misses would have pulled it down.
     expect(areaScore('fitness', [h], doneById, today)).toBeLessThan(before!)
+  })
+})
+
+describe('moveInOrder', () => {
+  it('moves an item up or down and stops at the ends', () => {
+    expect(moveInOrder(['a', 'b', 'c'], 'b', -1)).toEqual(['b', 'a', 'c'])
+    expect(moveInOrder(['a', 'b', 'c'], 'b', 1)).toEqual(['a', 'c', 'b'])
+    expect(moveInOrder(['a', 'b', 'c'], 'a', -1)).toEqual(['a', 'b', 'c'])
+    expect(moveInOrder(['a', 'b', 'c'], 'c', 1)).toEqual(['a', 'b', 'c'])
   })
 })

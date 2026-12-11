@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { AREAS } from '../areas'
+import { AREAS, areaOf } from '../areas'
 import { HabitForm } from '../components/HabitForm'
-import type { Habit } from '../db'
+import { moveHabit, type Habit } from '../db'
 import type { CaveState } from '../useCave'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -17,6 +17,7 @@ function scheduleLabel(days: number[]) {
 
 export function Habits({ cave, startNew, onBack }: { cave: CaveState; startNew?: boolean; onBack: () => void }) {
   const [editing, setEditing] = useState<Habit | 'new' | null>(startNew ? 'new' : null)
+  const [reordering, setReordering] = useState(false)
 
   return (
     <>
@@ -25,12 +26,55 @@ export function Habits({ cave, startNew, onBack }: { cave: CaveState; startNew?:
       </button>
       <header className="page-head">
         <h1>Habits</h1>
-        <button className="btn btn-primary btn-small" onClick={() => setEditing('new')}>
-          <Plus size={16} aria-hidden /> Add habit
-        </button>
+        {reordering ? (
+          <button className="btn btn-primary btn-small" onClick={() => setReordering(false)}>
+            Done
+          </button>
+        ) : (
+          <button className="btn btn-primary btn-small" onClick={() => setEditing('new')}>
+            <Plus size={16} aria-hidden /> Add habit
+          </button>
+        )}
       </header>
+      {cave.habits.length > 1 && !reordering && (
+        <button className="link reorder-link" onClick={() => setReordering(true)}>
+          Reorder habits
+        </button>
+      )}
 
-      {cave.habits.length === 0 ? (
+      {reordering ? (
+        <>
+          <p className="hint">This is the order your habits appear in on Today. Move them with the arrows.</p>
+          <ul className="habit-list reorder-list">
+            {cave.habits.map((h, i) => (
+              <li key={h.id} className="row" style={{ '--area': areaOf(h.area).color } as React.CSSProperties}>
+                <div className="habit">
+                  <span className="habit-body">
+                    <span className="habit-name">{h.name}</span>
+                    <span className="habit-meta">{areaOf(h.area).name}</span>
+                  </span>
+                </div>
+                <button
+                  className="swap"
+                  aria-label={`Move ${h.name} up`}
+                  disabled={i === 0}
+                  onClick={() => moveHabit(h.id, -1)}
+                >
+                  <ArrowUp size={18} aria-hidden />
+                </button>
+                <button
+                  className="swap"
+                  aria-label={`Move ${h.name} down`}
+                  disabled={i === cave.habits.length - 1}
+                  onClick={() => moveHabit(h.id, 1)}
+                >
+                  <ArrowDown size={18} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : cave.habits.length === 0 ? (
         <div className="empty">
           <h2>Choose what you'll be held to</h2>
           <p>Start with one or two you'll actually keep. You can add more as they stick.</p>
