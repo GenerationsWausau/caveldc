@@ -81,12 +81,13 @@ describe('dayStreak', () => {
 
 describe('levelInfo', () => {
   it('starts at level 1', () => {
-    expect(levelInfo(0)).toMatchObject({ level: 1, into: 0, needed: 100, rank: 'Outcast' })
+    expect(levelInfo(0)).toMatchObject({ level: 1, into: 0, needed: 100, rank: 'Shepherd' })
   })
   it('levels up at the thresholds', () => {
     expect(levelInfo(99).level).toBe(1)
     expect(levelInfo(100)).toMatchObject({ level: 2, into: 0, needed: 150 })
-    expect(levelInfo(250)).toMatchObject({ level: 3, into: 0, needed: 200, rank: 'Seeker' })
+    expect(levelInfo(250)).toMatchObject({ level: 3, into: 0, needed: 200, rank: 'Shepherd' })
+    expect(levelInfo(450).rank).toBe('Anointed') // level 4
   })
 })
 

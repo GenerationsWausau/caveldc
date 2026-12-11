@@ -8,7 +8,11 @@ import {
   REPEAT_GAP_DAYS,
   type Challenge,
 } from './challenges'
-import { addDays, moveInOrder, todayKey, type Vacation } from './logic'
+import { BUILDINGS, computeCamp, type BuildingId, type BuildingLevels } from './game/camp'
+import { canFill, GRID, spentStones, startNode, type CharacterId } from './game/grid'
+import { filledFor, GRANTED, hasJoined } from './game/party'
+import { stonesAvailable, stonesEarned } from './game/stones'
+import { addDays, groupDone, moveInOrder, pausedBy, todayKey, type Vacation } from './logic'
 import { DEFAULT_REMINDERS, type Reminder } from './reminders'
 
 export interface Habit {
@@ -306,6 +310,108 @@ export async function saveReminders(reminders: Reminder[]) {
   await db.settings.put({ key: REMINDERS_KEY, value: reminders })
 }
 
+// ---- the game ----
+
+/** Which stones each character has filled on the Brook. Kept in settings so backups carry it. */
+export interface GameState {
+  filled: Partial<Record<CharacterId, string[]>>
+  /** Story battles won, by id. */
+  won: string[]
+  /** One per skirmish won: the Ebenezer cairn in the camp. */
+  memorials: { date: string; battle: string }[]
+  /** Keepsakes earned, by id. */
+  keepsakes: string[]
+  /** Camp buildings built, by level. */
+  buildings: BuildingLevels
+}
+
+const GAME_KEY = 'game'
+
+export async function getGame(): Promise<GameState> {
+  const saved = (await db.settings.get(GAME_KEY))?.value as Partial<GameState> | undefined
+  return {
+    filled: { david: [startNode('david').id], ...saved?.filled },
+    won: saved?.won ?? [],
+    memorials: saved?.memorials ?? [],
+    keepsakes: saved?.keepsakes ?? [],
+    buildings: saved?.buildings ?? {},
+  }
+}
+
+/**
+ * Fills a node for a character, checking every rule again against the stored data.
+ * Returns why it can't be filled, or null when it was.
+ */
+export async function placeStone(character: CharacterId, nodeId: string, level: number): Promise<string | null> {
+  return db.transaction('rw', db.settings, db.entries, async () => {
+    const node = GRID.byId.get(nodeId)
+    if (!node) return 'That stone no longer exists.'
+    const game = await getGame()
+    if (!hasJoined(character, level)) return 'They haven’t joined David yet.'
+    const mine = filledFor(game.filled, character)
+    const paused = pausedBy(await getVacations())
+    const earned = stonesEarned(await db.entries.toArray(), paused)
+    const available = stonesAvailable(earned, spentStones(Object.values(game.filled).flat(), GRANTED))
+    const check = canFill(node, new Set(mine), level, available)
+    if (!check.ok) return check.reason
+    await db.settings.put({ key: GAME_KEY, value: { ...game, filled: { ...game.filled, [character]: [...mine, nodeId] } } })
+    return null
+  })
+}
+
+/** Builds or upgrades a camp building, checking rank and stone. Returns why not, or null. */
+export async function build(id: BuildingId, level: number): Promise<string | null> {
+  return db.transaction('rw', db.settings, db.entries, db.habits, async () => {
+    const building = BUILDINGS.find((b) => b.id === id)!
+    const game = await getGame()
+    const current = game.buildings[id] ?? 0
+    if (level < building.level) return `Opens at level ${building.level}.`
+    if (current >= building.cost.length) return 'Already at its highest level.'
+    const entries = await db.entries.toArray()
+    const camp = computeCamp({
+      entries,
+      habits: await db.habits.toArray(),
+      doneById: groupDone(entries),
+      paused: pausedBy(await getVacations()),
+      today: todayKey(),
+      buildings: game.buildings,
+    })
+    if (camp.stone < building.cost[current]) return `Needs ${building.cost[current]} stone.`
+    await db.settings.put({ key: GAME_KEY, value: { ...game, buildings: { ...game.buildings, [id]: current + 1 } } })
+    return null
+  })
+}
+
+/**
+ * Records a won battle. A story battle counts once, and finishing a chapter's battles
+ * earns its keepsake. A skirmish sets one memorial stone per day.
+ * Returns what was earned, for the victory screen.
+ */
+export async function recordVictory(
+  battleId: string,
+  date: string,
+  chapter?: { steps: { id: string }[]; keepsake?: { id: string } },
+): Promise<{ memorial: boolean; keepsake: boolean }> {
+  return db.transaction('rw', db.settings, async () => {
+    const game = await getGame()
+    let memorial = false
+    let keepsake = false
+    if (!chapter) {
+      memorial = !game.memorials.some((m) => m.date === date)
+      if (memorial) game.memorials.push({ date, battle: battleId })
+    } else if (!game.won.includes(battleId)) {
+      game.won.push(battleId)
+      const done = chapter.steps.every((b) => game.won.includes(b.id))
+      if (done && chapter.keepsake && !game.keepsakes.includes(chapter.keepsake.id)) {
+        game.keepsakes.push(chapter.keepsake.id)
+        keepsake = true
+      }
+    }
+    await db.settings.put({ key: GAME_KEY, value: game })
+    return { memorial, keepsake }
+  })
+}
+
 // ---- vacation ----
 
 const VACATIONS_KEY = 'vacations'
@@ -404,6 +510,20 @@ export async function restoreBackup(backup: Backup) {
     await db.settings.bulkAdd(backup.settings ?? [])
   })
   await migrate()
+}
+
+/** Settings that survive Start fresh: they're setup, not history. */
+const KEPT_ON_FRESH_START = [TARGETS_KEY, REMINDERS_KEY, WATER_UNIT_KEY]
+
+/**
+ * Starts over from day one: clears completions, days and challenges, the journal,
+ * meals and water, vacations and the game. Keeps habits, reminders and targets.
+ */
+export async function startFresh() {
+  await db.transaction('rw', db.tables, async () => {
+    await Promise.all([db.entries, db.days, db.journal, db.meals, db.fuel].map((t) => t.clear()))
+    await db.settings.where('key').noneOf(KEPT_ON_FRESH_START).delete()
+  })
 }
 
 /** Ask the browser not to clear our data when the phone runs low on space. */

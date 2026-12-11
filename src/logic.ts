@@ -132,15 +132,19 @@ export interface LevelInfo {
   rank: string
 }
 
-const RANKS: [number, string][] = [
-  [1, 'Outcast'],
-  [3, 'Seeker'],
-  [6, 'Torchbearer'],
-  [10, 'Journeyman'],
-  [15, 'Ironside'],
-  [20, 'Warrior'],
-  [30, 'Captain'],
-  [40, 'Mighty One'],
+// One rank per chapter of David's journey; each opens the next chapter of the game.
+export const RANKS: [number, string][] = [
+  [1, 'Shepherd'],
+  [4, 'Anointed'],
+  [6, 'Armor-bearer'],
+  [8, 'Giant-slayer'],
+  [10, 'Commander'],
+  [12, 'Fugitive'],
+  [14, 'Captain of Adullam'],
+  [17, 'Wilderness Leader'],
+  [20, 'Lord of Ziklag'],
+  [23, 'King of Judah'],
+  [26, 'King of Israel'],
 ]
 
 export function rankFor(level: number): string {

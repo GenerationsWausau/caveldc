@@ -1,7 +1,8 @@
-import { BarChart3, Flame, NotebookPen, Settings as SettingsIcon, Utensils } from 'lucide-react'
+import { BarChart3, Flame, Footprints, NotebookPen, Settings as SettingsIcon, Utensils } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ensureDay, requestPersistence } from './db'
 import { todayKey } from './logic'
+import { Journey } from './screens/Journey'
 import { Fuel } from './screens/Fuel'
 import { Habits } from './screens/Habits'
 import { Journal } from './screens/Journal'
@@ -11,10 +12,11 @@ import { Today } from './screens/Today'
 import { useCave } from './useCave'
 
 // 'habits' is a screen reached from Today or Settings, not a tab of its own.
-type Tab = 'today' | 'progress' | 'journal' | 'fuel' | 'settings' | 'habits'
+type Tab = 'today' | 'journey' | 'progress' | 'journal' | 'fuel' | 'settings' | 'habits'
 
 const TABS: { id: Tab; label: string; icon: typeof Flame }[] = [
   { id: 'today', label: 'Today', icon: Flame },
+  { id: 'journey', label: 'Journey', icon: Footprints },
   { id: 'progress', label: 'Progress', icon: BarChart3 },
   { id: 'journal', label: 'Journal', icon: NotebookPen },
   { id: 'fuel', label: 'Fuel', icon: Utensils },
@@ -80,6 +82,7 @@ export default function App() {
               setStartNewHabit(false)
               setTab('habits')
             }} />}
+        {tab === 'journey' && <Journey cave={cave} today={today} />}
         {tab === 'progress' && <Progress cave={cave} today={today} />}
         {tab === 'journal' && <Journal today={today} />}
         {tab === 'fuel' && <Fuel today={today} />}

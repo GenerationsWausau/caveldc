@@ -1065,6 +1065,408 @@ a.btn {
   color: var(--text) !important;
 }
 
+/* ---- the Brook ---- */
+.brook-who {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ochre);
+}
+.stone-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+.stone-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 2px 6px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.stone-dot {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--area);
+}
+.stone-count {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.stone-name {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.stat-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 2px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.stat-pill strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.brook-wrap {
+  position: relative;
+  margin-top: 12px;
+}
+.brook-map {
+  height: 58dvh;
+  min-height: 320px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: #120f0d;
+  border: 1px solid var(--line);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.brook-map svg {
+  display: block;
+}
+.zoom-controls {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.zoom-controls .icon-btn {
+  background: rgba(34, 30, 26, 0.92);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.path {
+  stroke: #4f4434;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.path-walked {
+  stroke: var(--ochre);
+  stroke-width: 5;
+}
+.region-label {
+  fill: var(--text-faint);
+  font-family: var(--display);
+  font-size: 30px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.stone {
+  cursor: pointer;
+}
+.stone-hit {
+  fill: transparent;
+}
+.stone-body {
+  fill: #221e1a;
+  stroke: var(--area);
+  stroke-width: 3;
+  opacity: 0.35;
+}
+.stone.is-next .stone-body {
+  opacity: 1;
+  stroke-width: 4;
+}
+.stone.is-filled .stone-body {
+  fill: var(--area);
+  stroke: #f4efe8;
+  stroke-width: 1.5;
+  opacity: 1;
+}
+.stone-shine {
+  fill: #f4efe8;
+  opacity: 0.4;
+}
+.stone-mark {
+  fill: #f4efe8;
+  opacity: 0.85;
+}
+.start-ring {
+  fill: none;
+  stroke: #f4efe8;
+  stroke-width: 2;
+  opacity: 0.5;
+}
+.gate-arch {
+  fill: none;
+  stroke: #8a1a1a;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.stone:not(.is-locked) .gate-arch {
+  stroke: #4f4434;
+}
+.standing-ring {
+  fill: none;
+  stroke: #f4efe8;
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+  pointer-events: none;
+}
+.stone-facts p {
+  color: var(--text-dim);
+}
+.stone-cost {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--text) !important;
+  font-weight: 600;
+}
+
+/* ---- journey and battles ---- */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.segmented button {
+  min-height: 40px;
+  border-radius: 9px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.segmented button[aria-selected='true'] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.card + .card,
+.skirmish,
+.chapter {
+  margin-top: 12px;
+}
+.chapter-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 22px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.chapter.is-locked {
+  opacity: 0.55;
+}
+.skirmish-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.remembrance strong {
+  color: var(--text);
+}
+.battle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.battle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  text-align: left;
+}
+.battle-row:disabled {
+  opacity: 0.5;
+}
+.battle-row-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.battle-row-state {
+  font-size: 13px;
+  color: var(--ochre);
+}
+.battle .page-head h1 {
+  font-size: 28px;
+}
+.foes,
+.allies {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.fighter {
+  flex: 1;
+  max-width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 2px solid transparent;
+}
+.fighter.is-target {
+  border-color: #8a1a1a;
+}
+.fighter.is-ally {
+  border-color: var(--line);
+}
+.fighter.is-down {
+  opacity: 0.35;
+}
+.fighter-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.intent {
+  font-size: 12px;
+  color: #f0a8a0;
+  text-align: center;
+}
+.hp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.hp-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.hp-fill {
+  display: block;
+  height: 100%;
+  transition: width 0.3s ease-out;
+}
+.hp-num {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.battle-log {
+  margin: 14px 0 10px;
+  padding: 10px 12px;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 14px;
+  color: var(--text-dim);
+  min-height: 76px;
+}
+.battle-log li:last-child {
+  color: var(--text);
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.actions .btn {
+  padding: 0 8px;
+}
+.ability-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ability {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+}
+.ability:disabled {
+  opacity: 0.45;
+}
+.ability-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.ability-desc {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.result {
+  margin-top: 4px;
+}
+.shake {
+  display: inline-block;
+  animation: shake 0.35s ease-out;
+}
+@keyframes shake {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* ---- camp ---- */
+.camp-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+}
+.camp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.camp-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text);
+}
+.camp-value {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.building.is-locked {
+  opacity: 0.55;
+}
+
 /* ---- reordering habits ---- */
 .reorder-link {
   margin: 4px 0 0;
@@ -1072,4 +1474,69 @@ a.btn {
 }
 .swap:disabled {
   opacity: 0.3;
+}
+
+/* ---- choosing a companion on the Brook ---- */
+.who-picker {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  overflow-x: auto;
+}
+.who-picker button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.who-picker button[aria-selected='true'] {
+  background: var(--ochre);
+  border-color: var(--ochre);
+  color: #1b1408;
+}
+
+.actions.has-swap {
+  grid-template-columns: repeat(2, 1fr);
+}
+.fighter.is-actor {
+  border-color: var(--ochre);
+}
+.allies .fighter {
+  min-width: 0;
+}
+
+/* ---- story scenes ---- */
+.scene-page {
+  margin-top: 12px;
+}
+.scene-art {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+  border-radius: 12px;
+  background: #120f0d;
+}
+.scene-text {
+  color: var(--text) !important;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.scene-response {
+  margin: 8px 4px 4px;
+  color: var(--text-dim);
+  font-size: 15px;
+}
+.scene-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.page-head .brook-who {
+  flex: none;
+  white-space: nowrap;
+  margin-left: 12px;
 }

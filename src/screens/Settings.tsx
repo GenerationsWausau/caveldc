@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarPlus, ChevronRight, Download, Upload } from 'lucide-react'
+import { CalendarPlus, ChevronRight, Download, RotateCcw, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
   exportBackup,
@@ -7,6 +7,7 @@ import {
   parseBackup,
   restoreBackup,
   saveReminders,
+  startFresh,
   type Backup,
 } from '../db'
 import { VacationCard } from '../components/VacationCard'
@@ -19,6 +20,7 @@ const isIosApp = (navigator as Navigator & { standalone?: boolean }).standalone 
 export function Settings({ onManageHabits }: { onManageHabits: () => void }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<Backup | null>(null)
+  const [confirmFresh, setConfirmFresh] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [persisted, setPersisted] = useState<boolean | null>(null)
 
@@ -77,6 +79,12 @@ export function Settings({ onManageHabits }: { onManageHabits: () => void }) {
     await restoreBackup(pending)
     setPending(null)
     setMessage({ kind: 'ok', text: 'Backup restored.' })
+  }
+
+  const fresh = async () => {
+    await startFresh()
+    setConfirmFresh(false)
+    setMessage({ kind: 'ok', text: 'A fresh start. Day one begins today.' })
   }
 
   return (
@@ -168,6 +176,32 @@ export function Settings({ onManageHabits }: { onManageHabits: () => void }) {
               </button>
               <button className="btn btn-danger" onClick={restore}>
                 Replace my data
+              </button>
+            </div>
+          </div>
+        )}
+        <button
+          className="btn btn-block"
+          onClick={() => {
+            setConfirmFresh(true)
+            setPending(null)
+          }}
+        >
+          <RotateCcw size={18} aria-hidden /> Start fresh
+        </button>
+        {confirmFresh && (
+          <div className="confirm">
+            <p>
+              This erases your XP, streaks, history, challenges, journal, meals, water, past vacations and the
+              David game. Your habits, reminders and nutrition targets stay. Save a backup first if you might
+              want any of it back.
+            </p>
+            <div className="confirm-actions">
+              <button className="btn" onClick={() => setConfirmFresh(false)}>
+                Cancel
+              </button>
+              <button className="btn btn-danger" onClick={fresh}>
+                Erase and start fresh
               </button>
             </div>
           </div>
