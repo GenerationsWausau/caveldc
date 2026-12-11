@@ -231,3 +231,107 @@ describe('chapter 5', () => {
     expect(s.result).toBe('won')
   })
 })
+
+describe('chapter 6', () => {
+  const gath = CHAPTERS[5].steps.find((s) => s.id === 'ch6-gath') as StoryBattle
+  const david = () => ({ ...fresh(), abilities: [...fresh().abilities, ...gath.grant!] })
+  const begin = () => startBattle([david(), ...gath.enemies.map(makeEnemy)], gath.intro, gath.surviveRounds)
+
+  it('is lost by dodging alone', () => {
+    let s = begin()
+    for (let i = 0; i < 3 && s.result === 'ongoing'; i++) s = enemyPhase(heroAct(s, 'david', { kind: 'guard' }))
+    expect(s.result).toBe('lost')
+  })
+
+  it('is won by feigning madness before they seize him', () => {
+    let s = enemyPhase(heroAct(begin(), 'david', { kind: 'ability', id: 'feigned-madness', target: 'achish' }))
+    s = enemyPhase(heroAct(s, 'david', { kind: 'guard' }))
+    s = enemyPhase(heroAct(s, 'david', { kind: 'guard' }))
+    expect(s.result).toBe('won')
+    expect(() => heroAct(begin(), 'david', { kind: 'attack', target: 'achish' })).toThrow()
+  })
+})
+
+describe('chapter 7', () => {
+  const water = CHAPTERS[6].steps.find((s) => s.id === 'ch7-water') as StoryBattle
+
+  it('sends the three without David, and they get back with the water', () => {
+    const three = water.cast!.map((c) => makeHero(c, c, grantedNodes(c)))
+    let s = startBattle([...three, ...water.enemies.map(makeEnemy)], water.intro, water.surviveRounds)
+    expect(s.fighters.some((f) => f.id === 'david')).toBe(false)
+    for (let i = 0; i < 10 && s.result === 'ongoing'; i++) {
+      for (const hero of three) {
+        const h = s.fighters.find((f) => f.id === hero.id)!
+        if (h.hp === 0 || h.acted || s.result !== 'ongoing') continue
+        const target = s.fighters.find((f) => f.side === 'enemy' && f.hp > 0)?.id
+        if (!target) break
+        const sig = h.abilities[0]
+        s = heroAct(s, h.id, h.cooldowns[sig] ? { kind: 'attack', target } : { kind: 'ability', id: sig, target })
+      }
+      if (s.result === 'ongoing' && heroesDone(s)) s = enemyPhase(s)
+    }
+    expect(s.result).toBe('won')
+    expect(s.log.at(-1)).not.toMatch(/David/)
+  })
+})
+
+describe('chapter 8', () => {
+  const steps = CHAPTERS[7].steps
+  const keilah = steps.find((s) => s.id === 'ch8-keilah') as StoryBattle
+  const maon = steps.find((s) => s.id === 'ch8-maon') as StoryBattle
+  /** The chapter's party, the first three on the field and the rest in reserve. */
+  const team = () =>
+    party(CHAPTERS[7].level).map((c, i) => ({ ...makeHero(c, c, grantedNodes(c)), reserve: i >= 3 }))
+
+  /** Each hero on the field takes the action the plan gives, then the enemy moves. */
+  function play(s: BattleState, plan: (s: BattleState, id: string) => HeroAction): BattleState {
+    for (let i = 0; i < 12 && s.result === 'ongoing'; i++) {
+      for (const h of s.fighters.filter((f) => f.side === 'hero' && !f.reserve && f.hp > 0)) {
+        if (s.result !== 'ongoing') break
+        s = heroAct(s, h.id, plan(s, h.id))
+      }
+      if (s.result === 'ongoing' && heroesDone(s)) s = enemyPhase(s)
+    }
+    return s
+  }
+
+  it('saves Keilah by attacking', () => {
+    const s = play(startBattle([...team(), ...keilah.enemies.map(makeEnemy)], keilah.intro), (s) => ({
+      kind: 'attack',
+      target: s.fighters.find((f) => f.side === 'enemy' && f.hp > 0)!.id,
+    }))
+    expect(s.result).toBe('won')
+  })
+
+  it('at Maon, no one may be struck, and holding together gets them away', () => {
+    const begin = () => startBattle([...team(), ...maon.enemies.map(makeEnemy)], maon.intro, maon.surviveRounds)
+    expect(() => heroAct(begin(), 'david', { kind: 'attack', target: 'sauls-men-1' })).toThrow()
+    const s = play(begin(), (s, id) => {
+      const h = s.fighters.find((f) => f.id === id)!
+      if (id === 'abiathar' && !h.cooldowns.inquire) return { kind: 'ability', id: 'inquire' }
+      return { kind: 'guard' }
+    })
+    expect(s.result).toBe('won')
+  })
+})
+
+describe('chapter 9', () => {
+  const recover = CHAPTERS[8].steps.find((s) => s.id === 'ch9-recover') as StoryBattle
+
+  it('brings the captives home', () => {
+    const team = party(CHAPTERS[8].level).map((c, i) => ({ ...makeHero(c, c, grantedNodes(c)), reserve: i >= 3 }))
+    let s = startBattle(
+      [...team, ...recover.enemies.map(makeEnemy), makeWard(recover.ward!.name, recover.ward!.hp, recover.ward!.art)],
+      recover.intro,
+    )
+    for (let i = 0; i < 12 && s.result === 'ongoing'; i++) {
+      for (const h of s.fighters.filter((f) => f.side === 'hero' && !f.reserve && f.hp > 0)) {
+        if (s.result !== 'ongoing') break
+        s = heroAct(s, h.id, { kind: 'attack', target: s.fighters.find((f) => f.side === 'enemy' && f.hp > 0)!.id })
+      }
+      if (s.result === 'ongoing' && heroesDone(s)) s = enemyPhase(s)
+    }
+    expect(s.result).toBe('won')
+    expect(s.fighters.find((f) => f.id === 'ward')!.art).toBe('abigail')
+  })
+})

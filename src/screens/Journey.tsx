@@ -216,7 +216,7 @@ function Story({ cave, game, today, onFight, onRead }: StoryProps) {
                                     ? 'Read'
                                     : 'Fight'
                                   : !afterLast
-                                    ? 'After the last battle'
+                                    ? 'After the step before'
                                     : 'Place a stone on the Brook first'}
                             </span>
                           </button>
@@ -249,17 +249,18 @@ function BattleView({ def, chapter, game, bonus, level, today, onExit }: BattleP
     startBattle(
       [
         // A chapter's battles use who was with David at that point in the story; skirmishes use today's party.
-        ...(def.solo ? ['david' as const] : party(chapter ? chapter.level : level)).map((c, i) => {
+        ...(def.cast ?? (def.solo ? ['david' as const] : party(chapter ? chapter.level : level))).map((c, i) => {
           const made = makeHero(c, nameOf(c), filledFor(game.filled, c), bonus)
           const hero = {
             ...made,
             calm: def.mode === 'calm',
+            abilities: c === 'david' && def.grant ? [...new Set([...made.abilities, ...def.grant])] : made.abilities,
             cooldowns: def.slingReadyIn ? { ...made.cooldowns, sling: def.slingReadyIn } : made.cooldowns,
           }
           return i >= MAX_ON_FIELD ? { ...hero, reserve: true } : hero
         }),
         ...def.enemies.map(makeEnemy),
-        ...(def.ward ? [makeWard(def.ward.name, def.ward.hp)] : []),
+        ...(def.ward ? [makeWard(def.ward.name, def.ward.hp, def.ward.art)] : []),
       ],
       def.intro,
       def.surviveRounds,
@@ -319,11 +320,19 @@ function BattleView({ def, chapter, game, bonus, level, today, onExit }: BattleP
         <span className="brook-who">Round {state.round}</span>
       </header>
       {heroes(state).length > 1 && state.result === 'ongoing' && <p className="hint">{actor.name}’s turn.</p>}
-      {def.goal === 'protect' && <p className="hint">Protect the lamb. If it falls, the battle is lost.</p>}
+      {def.goal === 'protect' && def.ward && (
+        <p className="hint">
+          {def.ward.art && def.ward.art !== 'lamb'
+            ? `Protect ${def.ward.name}. If they fall, the battle is lost.`
+            : 'Protect the lamb. If it falls, the battle is lost.'}
+        </p>
+      )}
       {def.goal === 'escape' && state.result === 'ongoing' && (
         <p className="hint">
           Hold out {Math.max(0, (def.surviveRounds ?? 0) - state.round + 1)} more{' '}
-          {(def.surviveRounds ?? 0) - state.round + 1 === 1 ? 'round' : 'rounds'} to get away. David will not strike the king.
+          {(def.surviveRounds ?? 0) - state.round + 1 === 1 ? 'round' : 'rounds'} to get away.
+          {living.some((e) => e.untouchable) &&
+            (living.filter((e) => e.untouchable).length > 1 ? ' David will not strike the king or his men.' : ' David will not strike the king.')}
         </p>
       )}
 
@@ -555,7 +564,7 @@ function SceneView({ def, chapter, today, onExit }: { def: StoryScene; chapter: 
                     }}
                   >
                     <span className="battle-row-name">{r.label}</span>
-                    <span className="battle-row-state">{seen.has(i) ? 'Not chosen' : 'Look'}</span>
+                    <span className="battle-row-state">{seen.has(i) ? (page.revealed ?? 'Seen') : 'Look'}</span>
                   </button>
                   {open === i && <p className="scene-response">{r.response}</p>}
                 </li>
@@ -568,7 +577,7 @@ function SceneView({ def, chapter, today, onExit }: { def: StoryScene; chapter: 
               {index + 1} of {def.pages.length}
             </span>
             <button className="btn btn-primary" disabled={!allSeen} onClick={next}>
-              {allSeen ? 'Continue' : 'See each son first'}
+              {allSeen ? 'Continue' : 'Tap each one first'}
             </button>
           </div>
         </section>

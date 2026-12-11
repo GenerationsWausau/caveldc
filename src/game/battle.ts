@@ -75,7 +75,7 @@ export const SIGNATURE: Record<string, AbilityId> = {
 /** Grid ability names to the abilities they teach. Unwritten ones teach nothing yet. */
 const ABILITY_BY_NAME = new Map(Object.values(ABILITIES).map((a) => [a.name, a.id]))
 
-export type ArtId = 'david' | 'samuel' | 'saul' | 'goliath' | 'philistine' | 'archer' | 'jonathan' | 'abiathar' | 'jashobeam' | 'eleazar' | 'shammah' | 'bear' | 'lion' | 'wolf' | 'lamb'
+export type ArtId = 'david' | 'samuel' | 'saul' | 'goliath' | 'philistine' | 'archer' | 'jonathan' | 'abiathar' | 'jashobeam' | 'eleazar' | 'shammah' | 'bear' | 'lion' | 'wolf' | 'lamb' | 'achish' | 'ahimelech' | 'soldier' | 'abigail' | 'amalekite'
 
 export interface EnemyMove {
   name: string
@@ -222,8 +222,8 @@ export function makeEnemy(spec: EnemySpec): Fighter {
   })
 }
 
-export function makeWard(name: string, hp: number): Fighter {
-  return base({ id: 'ward', name, side: 'ward', art: 'lamb', maxHp: hp, strength: 0, defense: 0, wisdom: 0, faith: 0, loyalty: 0, abilities: [] })
+export function makeWard(name: string, hp: number, art: ArtId = 'lamb'): Fighter {
+  return base({ id: 'ward', name, side: 'ward', art, maxHp: hp, strength: 0, defense: 0, wisdom: 0, faith: 0, loyalty: 0, abilities: [] })
 }
 
 export function startBattle(fighters: Fighter[], opening: string, escapeAfter?: number): BattleState {
@@ -309,7 +309,7 @@ function hurtEnemy(s: BattleState, enemy: Fighter, dmg: number) {
 function heal(s: BattleState, f: Fighter, amount: number) {
   const before = f.hp
   f.hp = Math.min(f.maxHp, f.hp + Math.round(amount))
-  s.log.push(`${f.name} recovers ${f.hp - before}.`)
+  if (f.hp > before) s.log.push(`${f.name} recovers ${f.hp - before}.`)
 }
 
 /** Checks a hero may take an action now. Returns a reason when not. */
@@ -530,7 +530,7 @@ export function enemyPhase(prev: BattleState): BattleState {
   }
   if (s.escapeAfter && s.round >= s.escapeAfter) {
     s.result = 'won'
-    s.log.push('David slips away.')
+    s.log.push(heroes(s).some((h) => h.id === 'david') ? 'David slips away.' : 'They get away.')
     return s
   }
   // A new round: effects run down, abilities come back.
